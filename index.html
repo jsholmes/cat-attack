@@ -62,6 +62,13 @@ body{font-family:var(--display);touch-action:none;user-select:none;-webkit-user-
 @media (max-height:520px){.overlay{gap:8px}.overlay h1{font-size:40px}.score .big{font-size:52px}.tally{display:none}.overlay p{font-size:15px}.play{font-size:20px;padding:10px 26px}}
 .play.alt{background:transparent;color:var(--pencil);border:2px solid var(--pencil);box-shadow:none;font-size:19px;padding:8px 22px}
 .play:active{transform:translateY(3px);box-shadow:0 3px 0 #962038}
+.pickT{font-family:var(--hand);font-size:28px;color:var(--ink);line-height:1}
+.skins{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:600px}
+.skin{touch-action:manipulation;-webkit-appearance:none;appearance:none;background:var(--paper);border:3px solid var(--edge);border-radius:18px;padding:4px 6px 4px;display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer;font-family:var(--hand);font-size:22px;line-height:1;color:var(--ink)}
+.skin canvas{width:160px;height:100px;display:block;pointer-events:none}
+.skin.on{border-color:var(--gold);background:#fff4d6;box-shadow:0 0 0 4px rgba(242,182,50,.35);color:var(--pencil)}
+.skin:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:560px),(max-height:520px){.skin canvas{width:116px;height:72px}.skin{font-size:18px;border-radius:14px}.pickT{font-size:22px}}
 </style>
 
 <canvas id="game" aria-label="Cat Attack game board"></canvas>
@@ -75,9 +82,11 @@ body{font-family:var(--display);touch-action:none;user-select:none;-webkit-user-
 </div>
 <div class="overlay" id="start">
   <h1>dragon killers</h1>
-  <p>Steer Cat Attack around the board. Eat the little dragons and snake eggs to get bigger. Watch out for the dragon snake! It keeps growing. If it gets a bit bigger than you, it can eat you, and the game is over! If you're a bit bigger, eat it! If you're the same size, nobody can eat. Every dragon you crunch brings a new, harder dragon with its own trick, and a new level. The glowing egg makes you GiGantic. Eat 2 small snakes and you get faster! Big snakes roam the board too: eat the ones with green numbers, run from the red ones!</p>
+  <div class="pickT">pick your snake</div>
+  <div class="skins" id="skins"></div>
   <button class="play" id="playBtn">Play ▶</button>
-  <p class="small">Drag your finger (or mouse) to steer. Arrow keys work too.<br>Crunch all 15 dragon bosses to win. Test version 17 · invented by Kit</p>
+  <p>Steer Cat Attack around the board. Eat the little dragons and snake eggs to get bigger. Watch out for the dragon snake! It keeps growing. If it gets a bit bigger than you, it can eat you, and the game is over! If you're a bit bigger, eat it! If you're the same size, nobody can eat. Every dragon you crunch brings a new, harder dragon with its own trick, and a new level. The glowing egg makes you GiGantic. Eat 2 small snakes and you get faster! Big snakes roam the board too: eat the ones with green numbers, run from the red ones!</p>
+  <p class="small">Drag your finger (or mouse) to steer. Arrow keys work too.<br>Crunch all 15 dragon bosses to win. Test version 18 · invented by Kit</p>
 </div>
 <div class="overlay" id="end" hidden>
   <h1 id="endTitle">you won (Rrunch!</h1>
@@ -94,11 +103,12 @@ body{font-family:var(--display);touch-action:none;user-select:none;-webkit-user-
   <p class="small" id="endBest"></p>
   <button class="play" id="retryBtn" hidden>↻ restart level <span id="retryLvl">1</span></button>
   <button class="play" id="againBtn">Play again ▶</button>
+  <button class="play alt" id="pickBtn">🐍 pick a snake</button>
 </div>
 
 <script>
 (()=>{
-const cv=document.getElementById("game"),ctx=cv.getContext("2d");
+const cv=document.getElementById("game");let ctx=cv.getContext("2d"); // let: the snake picker borrows ctx to draw its previews
 // Kit's pencils: a lighter red-pink for outlines, a darker red for stripes and toes
 const LINE="#e2506b",DARK="#cf2645",SOFT="#ef8fa1",PAPER="#fffefb",GOLD="#f2b632",MOUTH="#9c1f3b";
 let W=1000,H=800,scale=1,dpr=1;
@@ -690,7 +700,7 @@ function bodyW(){return BW*(1+(cat.k-1)*1.5)} // Mega Me's tube is fatter (page 
 function widthAt(d){const w=bodyW(),f=d/cat.len;return f<.85?w:w*Math.max(.14,(1-f)/.15)} // long taper to a point, like page 1
 
 function drawCat(t){
-  const S=bodySamples();if(S.length<3)return;const k=cat.k,g=giantness(),w=bodyW(),ow=1.7*(1+(k-1)*.8);
+  const S=bodySamples();if(S.length<3)return;if(SKINS[skinI].draw){SKINS[skinI].draw(S,t);return}const k=cat.k,g=giantness(),w=bodyW(),ow=1.7*(1+(k-1)*.8);
   // tube: outline pass then paper pass, tail first
   ctx.fillStyle=SOFT;for(let i=S.length-1;i>=0;i--){ctx.beginPath();ctx.arc(S[i].x+.6,S[i].y+.5,widthAt(S[i].d)/2+ow*1.2,0,7);ctx.fill()}
   ctx.fillStyle=LINE;for(let i=S.length-1;i>=0;i--){ctx.beginPath();ctx.arc(S[i].x,S[i].y,widthAt(S[i].d)/2+ow*.85,0,7);ctx.fill()}
@@ -705,6 +715,159 @@ function drawCat(t){
   if(g<1){ctx.save();ctx.globalAlpha=1-g;
     const spots=[BW*3.2,cat.len*.52];spots.forEach((d,li)=>{const p=S[Math.min(S.length-1,Math.round(d/4))];drawStick(p.x,p.y,li,t)});ctx.restore()}
   drawHead(S[0].x,S[0].y,t)}
+
+// ---------- pick your snake (Kit 2026-12-09: "a dragon snake, a shoe snake, a limousine snake") ----------
+// Every look plays the same; only the drawing changes. Train and hot dog are extra guesses for Kit.
+const SKINS=[
+ {id:"cat",   name:"cat attack"},
+ {id:"dragon",name:"dragon",draw:drawDragonSkin},
+ {id:"shoe",  name:"shoe",  draw:drawShoeSkin},
+ {id:"limo",  name:"limo",  draw:drawLimoSkin},
+ {id:"train", name:"train", draw:drawTrainSkin},
+ {id:"hotdog",name:"hot dog",draw:drawHotdogSkin}];
+const SKW=1.5,sw=d=>widthAt(d)*SKW; // the picked snakes are drawn a bit fatter than Cat Attack's tube, so they are as easy to see
+let skinI=0;try{const i=SKINS.findIndex(k=>k.id===localStorage.getItem("catattack-skin"));if(i>=0)skinI=i}catch(e){}
+function tube(S,wf,out,ow,fill){ctx.fillStyle=out;for(let i=S.length-1;i>=0;i--){ctx.beginPath();ctx.arc(S[i].x,S[i].y,Math.max(.5,wf(S[i].d)/2+ow),0,7);ctx.fill()}
+  if(fill){ctx.fillStyle=fill;for(let i=S.length-1;i>=0;i--){ctx.beginPath();ctx.arc(S[i].x,S[i].y,Math.max(.5,wf(S[i].d)/2),0,7);ctx.fill()}}}
+function dirAt(S,i){const a=S[Math.max(0,i-2)],b=S[Math.min(S.length-1,i+2)];return Math.atan2(a.y-b.y,a.x-b.x)} // the way the body is going here
+function spotsAlong(S,start,step){const out=[];let next=start;for(let i=1;i<S.length-1;i++)if(S[i].d>=next){out.push({p:S[i],a:dirAt(S,i)});next+=step}return out}
+// draw something pointing along angle a, but never upside down (shoes keep their soles down)
+function upright(x,y,a,fn){ctx.save();ctx.translate(x,y);ctx.rotate(a);if(Math.cos(a)<0)ctx.scale(1,-1);fn();ctx.restore()}
+function rrect(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));else ctx.rect(x,y,w,h)}
+function fs(fill,stroke,lw){ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.lineJoin="round";ctx.stroke()}}
+function blinkY(t){return Math.sin(t*.0013)>.985?.15:1}
+function eye(x,y,r,t,lid){const e=blinkY(t);ctx.save();ctx.translate(x,y);ctx.scale(1,e);ctx.beginPath();ctx.arc(0,0,r,0,7);fs("#fff","#222",r*.22);
+  ctx.beginPath();ctx.arc(r*.3,r*.05,r*.52,0,7);fs("#222");ctx.beginPath();ctx.arc(r*.45,-r*.15,r*.17,0,7);fs("#fff");ctx.restore();
+  if(lid){ctx.strokeStyle="#222";ctx.lineWidth=r*.25;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-r*1.1,y-r*1.4);ctx.lineTo(x+r*.9,y-r*1.1);ctx.stroke()}}
+
+// DRAGON: green scales, orange spikes, flapping wings, horns, and a puff of fire when it chomps
+function drawDragonSkin(S,t){const w=bodyW()*SKW,u=w/22,wf=d=>sw(d);
+  const wi=Math.min(S.length-2,Math.round(w*2.4/4)),wp=S[wi],wa=dirAt(S,wi),flap=.6+.4*Math.sin(t*.012);
+  [-1,1].forEach(side=>{ctx.save();ctx.translate(wp.x,wp.y);ctx.rotate(wa);ctx.scale(1,side);const L=w*(.7+1.6*flap);
+    ctx.beginPath();ctx.moveTo(w*.4,-w*.2);ctx.quadraticCurveTo(w*.5,-L*.8,-w*.4,-L);ctx.quadraticCurveTo(-w*.6,-L*.65,-w*1.1,-L*.6);
+    ctx.quadraticCurveTo(-w*1.2,-L*.35,-w*1.7,-L*.25);ctx.quadraticCurveTo(-w*1.2,-w*.3,-w*.8,-w*.1);ctx.closePath();fs("#9fe0a8","#1f6b3a",2*u);
+    ctx.strokeStyle="#1f6b3a";ctx.lineWidth=1.3*u;ctx.beginPath();ctx.moveTo(0,-w*.2);ctx.lineTo(-w*.4,-L);ctx.moveTo(-w*.2,-w*.2);ctx.lineTo(-w*1.1,-L*.6);ctx.stroke();ctx.restore()});
+  spotsAlong(S,w*1.4,w*.75).forEach(({p,a})=>{const hw=wf(p.d)/2;if(hw<2.5)return;const nx=-Math.sin(a),ny=Math.cos(a),sd=ny<0?1:-1,ox=nx*sd,oy=ny*sd,ux=Math.cos(a),uy=Math.sin(a),h=hw*1.15+3*u,bx=p.x+ox*hw*.6,by=p.y+oy*hw*.6;
+    ctx.beginPath();ctx.moveTo(bx-ux*hw*.65,by-uy*hw*.65);ctx.lineTo(bx+ox*h-ux*hw*.4,by+oy*h-uy*hw*.4);ctx.lineTo(bx+ux*hw*.65,by+uy*hw*.65);ctx.closePath();fs("#f6a23a","#b8561a",1.4*u)});
+  const tp=S[S.length-1];ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(dirAt(S,S.length-2)+Math.PI);ctx.beginPath();ctx.moveTo(-3*u,0);ctx.lineTo(5*u,-8*u);ctx.lineTo(16*u,0);ctx.lineTo(5*u,8*u);ctx.closePath();fs("#f6a23a","#b8561a",1.4*u);ctx.restore();
+  tube(S,wf,"#1f6b3a",2*u,"#45a85f");
+  ctx.fillStyle="#a8e08a";for(let i=S.length-1;i>=0;i--){ctx.beginPath();ctx.arc(S[i].x,S[i].y,wf(S[i].d)*.17,0,7);ctx.fill()}
+  ctx.strokeStyle="#2c7f45";ctx.lineWidth=1.5*u;ctx.lineCap="round";
+  spotsAlong(S,w*1.5,w*.55).forEach(({p,a})=>{const hw=wf(p.d)*.36;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(-hw*.6,-hw);ctx.lineTo(hw*.2,-hw*.45);ctx.moveTo(-hw*.6,hw);ctx.lineTo(hw*.2,hw*.45);ctx.stroke();ctx.restore()});
+  const m=cat.mouth;
+  upright(S[0].x,S[0].y,cat.a,()=>{const hs=u*1.3;ctx.scale(hs,hs);const jaw=m*.6;
+    ctx.beginPath();ctx.moveTo(-8,-8);ctx.quadraticCurveTo(-20,-18,-28,-30);ctx.quadraticCurveTo(-16,-22,-2,-12);ctx.closePath();fs("#f2d27a","#a07a1a",1.6);
+    ctx.beginPath();ctx.moveTo(2,-12);ctx.quadraticCurveTo(-4,-26,-10,-36);ctx.quadraticCurveTo(0,-28,9,-13);ctx.closePath();fs("#f2d27a","#a07a1a",1.6);
+    if(m>.08){ctx.beginPath();ctx.moveTo(-4,4);ctx.lineTo(34,3);ctx.lineTo(-4+32*Math.cos(jaw),4+32*Math.sin(jaw));ctx.closePath();fs("#7a1830")}
+    ctx.save();ctx.translate(-4,4);ctx.rotate(jaw);ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(30,0);ctx.quadraticCurveTo(33,6,26,8);ctx.lineTo(0,9);ctx.closePath();fs("#45a85f","#1f6b3a",2);
+      if(m>.08){ctx.fillStyle="#fff";for(let x=9;x<28;x+=6){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+2,-5);ctx.lineTo(x+4,0);ctx.fill()}}ctx.restore();
+    ctx.beginPath();ctx.moveTo(-16,-6);ctx.quadraticCurveTo(-10,-18,6,-16);ctx.quadraticCurveTo(24,-13,35,-4);ctx.quadraticCurveTo(39,2,33,5);ctx.lineTo(-4,5);ctx.quadraticCurveTo(-18,8,-16,-6);ctx.closePath();fs("#45a85f","#1f6b3a",2);
+    if(m>.08){ctx.fillStyle="#fff";for(let x=10;x<32;x+=6){ctx.beginPath();ctx.moveTo(x,4);ctx.lineTo(x+2,9);ctx.lineTo(x+4,4);ctx.fill()}}
+    ctx.fillStyle="#1f6b3a";[[29,-5],[33,-3]].forEach(([x,y])=>{ctx.beginPath();ctx.ellipse(x,y,1.6,1.1,0,0,7);ctx.fill()});
+    const e=blinkY(t);ctx.beginPath();ctx.ellipse(8,-8,5.5,5.5*e,0,0,7);fs("#ffe14a","#1f6b3a",1.4);ctx.fillStyle="#222";ctx.beginPath();ctx.ellipse(9,-8,1.5,4.5*e,0,0,7);ctx.fill();
+    if(m>.5){const f=(m-.5)*2,fl=.8+.2*Math.sin(t*.05);[["#ff8a2a",14],["#ffd23a",8]].forEach(([c,r],k)=>{ctx.fillStyle=c;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(44+k*2+f*6,3,r*f*fl,0,7);ctx.arc(54+f*8,1,r*.6*f*fl,0,7);ctx.fill()});ctx.globalAlpha=1}
+  })}
+
+// SHOE: a line of sneakers tied together with a shoelace; the head is a big talking sneaker
+const SHOE_COLS=[["#e8403a","#8f1f1b"],["#3f7fe0","#1f4a94"],["#45b35a","#1f6b30"],["#f2b632","#a07a1a"],["#b05ad8","#6a2894"]];
+function sneaker(L,H,col,dark){
+  rrect(-L/2,H*.12,L,H*.3,H*.15);fs("#fff","#6b625c",H*.06);
+  ctx.beginPath();ctx.moveTo(-L/2,H*.2);ctx.lineTo(-L/2,-H*.42);ctx.quadraticCurveTo(-L*.33,-H*.56,-L*.1,-H*.44);ctx.lineTo(L*.08,-H*.1);ctx.quadraticCurveTo(L*.46,-H*.06,L*.5,H*.2);ctx.closePath();fs(col,dark,H*.07);
+  ctx.beginPath();ctx.moveTo(L*.26,-H*.06);ctx.quadraticCurveTo(L*.47,-H*.02,L*.5,H*.2);ctx.lineTo(L*.26,H*.2);ctx.closePath();fs("#fff",dark,H*.05);
+  ctx.strokeStyle="#fff";ctx.lineWidth=H*.08;ctx.lineCap="round";ctx.beginPath();for(let k=0;k<3;k++){const x=-L*.12+k*L*.09,y=-H*.36+k*H*.11;ctx.moveTo(x-L*.06,y-H*.05);ctx.lineTo(x+L*.07,y+H*.05)}ctx.stroke()}
+function drawShoeSkin(S,t){const w=bodyW()*SKW,u=w/22,m=cat.mouth;
+  tube(S,d=>sw(d)*.18+2*u,"#9a8f86",1.2*u,"#fff");
+  const sp=spotsAlong(S,w*1.7,w*1.2);for(let j=sp.length-1;j>=0;j--){const {p,a}=sp[j],f=Math.max(.35,sw(p.d)/w),c=SHOE_COLS[j%SHOE_COLS.length];
+    upright(p.x,p.y,a+Math.sin(cat.walk*.8+j*1.3)*.15,()=>sneaker(w*1.5*f,w*1.1*f,c[0],c[1]))}
+  upright(S[0].x,S[0].y,cat.a,()=>{const L=w*2.5,H=w*1.8,ja=m*.42,hx=-L/2,hy=H*.2;
+    if(m>.08){ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(L/2,hy);ctx.lineTo(hx+L*Math.cos(ja),hy+L*Math.sin(ja));ctx.closePath();fs("#7a1830");
+      ctx.beginPath();ctx.ellipse(hx+L*.6*Math.cos(ja*.5),hy+L*.6*Math.sin(ja*.5)-H*.02,L*.16,H*.08*(.5+m),ja*.5,0,7);fs("#ef8fa1")}
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(ja);rrect(0,-H*.04,L,H*.3,H*.14);fs("#fff","#6b625c",H*.05);
+      ctx.strokeStyle="#bdb4ac";ctx.lineWidth=H*.04;ctx.beginPath();for(let x=L*.1;x<L*.95;x+=L*.12){ctx.moveTo(x,H*.18);ctx.lineTo(x+L*.04,H*.24)}ctx.stroke();ctx.restore();
+    ctx.beginPath();ctx.moveTo(-L*.36,-H*.4);ctx.quadraticCurveTo(-L*.3,-H*.78,-L*.12,-H*.66);ctx.lineTo(-L*.14,-H*.38);ctx.closePath();fs("#f2b632","#a07a1a",H*.04);
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx,-H*.42);ctx.quadraticCurveTo(-L*.36,-H*.54,-L*.14,-H*.44);ctx.lineTo(L*.06,-H*.12);ctx.quadraticCurveTo(L*.46,-H*.08,L*.5,hy);ctx.closePath();fs("#e8403a","#8f1f1b",H*.05);
+    ctx.beginPath();ctx.moveTo(L*.24,-H*.09);ctx.quadraticCurveTo(L*.47,-H*.04,L*.5,hy);ctx.lineTo(L*.24,hy);ctx.closePath();fs("#fff","#8f1f1b",H*.04);
+    ctx.strokeStyle="#fff";ctx.lineWidth=H*.06;ctx.lineCap="round";ctx.beginPath();for(let k=0;k<3;k++){const x=-L*.16+k*L*.08,y=-H*.38+k*H*.1;ctx.moveTo(x-L*.05,y-H*.05);ctx.lineTo(x+L*.06,y+H*.05)}ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-L*.1,-H*.36);ctx.quadraticCurveTo(-L*.2,-H*.2,-L*.32,-H*.25);ctx.moveTo(-L*.1,-H*.36);ctx.quadraticCurveTo(-L*.02,-H*.2,-L*.08,-H*.12);ctx.stroke();
+    eye(L*.1,-H*.02,H*.12,t);eye(L*.32,H*.02,H*.11,t);
+  })}
+
+// LIMO: a long shiny limousine with lots of windows, wheels, taillights, and headlight eyes
+function drawLimoSkin(S,t){const w=bodyW()*SKW,u=w/22,m=cat.mouth,lw=d=>{const f=d/cat.len;return w*(f<.96?1:Math.max(.5,1-(f-.96)*12))};
+  spotsAlong(S,w*1.3,w*2.4).forEach(({p,a})=>{if(p.d>cat.len*.93)return;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);[-1,1].forEach(s=>{rrect(-w*.36,s*w*.56-w*.16,w*.72,w*.32,w*.1);fs("#151515");ctx.fillStyle="#c9ced6";ctx.fillRect(-w*.14,s*w*.56-w*.05,w*.28,w*.1)});ctx.restore()});
+  tube(S,lw,"#0d0d12",1.8*u,"#2a2a35");
+  tube(S,d=>lw(d)*.58,"#2a2a35",0,"#3c3c4c");
+  spotsAlong(S,w*1.1,w*1.0).forEach(({p,a})=>{if(p.d>cat.len*.9)return;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);[-1,1].forEach(s=>{rrect(-w*.4,s*w*.36-w*.07,w*.8,w*.14,w*.05);fs("#8fd3ff");ctx.fillStyle="rgba(255,255,255,.7)";ctx.fillRect(-w*.3,s*w*.36-w*.04,w*.15,w*.04)});ctx.restore()});
+  const tp=S[S.length-1];ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(dirAt(S,S.length-2));[-1,1].forEach(s=>{rrect(-w*.32,s*w*.2-w*.08,w*.14,w*.16,w*.04);fs("#ff3b3b")});ctx.restore();
+  upright(S[0].x,S[0].y,cat.a,()=>{
+    rrect(-w*.5,-w*.52,w*1.75,w*1.04,w*.32);fs("#2a2a35","#0d0d12",1.8*u);
+    rrect(-w*.45,-w*.4,w*.38,w*.8,w*.12);fs("#8fd3ff","#0d0d12",u);ctx.fillStyle="rgba(255,255,255,.6)";ctx.fillRect(-w*.38,-w*.32,w*.08,w*.3);
+    ctx.strokeStyle="#4a4a5c";ctx.lineWidth=1.2*u;ctx.beginPath();ctx.moveTo(w*.05,-w*.3);ctx.lineTo(w*.85,-w*.25);ctx.moveTo(w*.05,w*.3);ctx.lineTo(w*.85,w*.25);ctx.stroke();
+    ctx.save();ctx.translate(w*.72,0);ctx.rotate(t*.002);ctx.beginPath();for(let k=0;k<10;k++){const r=k%2?w*.05:w*.12,an=k*Math.PI/5;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();fs("#f2d23a","#a07a1a",.8*u);ctx.restore();
+    if(m>.08){ctx.beginPath();ctx.ellipse(w*1.2,0,w*.1+w*.22*m,w*.2,0,0,7);fs("#7a1830","#c9ced6",1.5*u);ctx.fillStyle="#fff";[-1,1].forEach(s=>{ctx.beginPath();ctx.moveTo(w*1.12,s*w*.16);ctx.lineTo(w*1.2,s*w*.06);ctx.lineTo(w*1.28,s*w*.16);ctx.fill()})}
+    else{rrect(w*1.12,-w*.2,w*.12,w*.4,w*.04);fs("#c9ced6","#6b7280",u)}
+    ctx.save();ctx.shadowColor="#fff3a0";ctx.shadowBlur=10*u;[-1,1].forEach(s=>{ctx.beginPath();ctx.arc(w*1.0,s*w*.34,w*.18,0,7);fs("#fff7c2","#6b7280",u)});ctx.restore();
+    [-1,1].forEach(s=>{const e=blinkY(t);ctx.fillStyle="#222";ctx.beginPath();ctx.ellipse(w*1.05,s*w*.34,w*.08,w*.08*e,0,0,7);ctx.fill()});
+  })}
+
+// TRAIN: a puffing engine pulling colourful train cars
+const CAR_COLS=["#3f7fe0","#f2b632","#45b35a","#b05ad8","#ef8fa1"];
+function drawTrainSkin(S,t){const w=bodyW()*SKW,u=w/22,m=cat.mouth;
+  tube(S,()=>4*u,"#5a4a3a",0);
+  const sp=spotsAlong(S,w*2.2,w*1.95);for(let j=sp.length-1;j>=0;j--){const {p,a}=sp[j],f=Math.max(.5,sw(p.d)/w),last=j===sp.length-1;
+    upright(p.x,p.y,a,()=>{const L=w*1.7*f,H=w*1.15*f;ctx.fillStyle="#222";[-L*.28,L*.28].forEach(x=>{ctx.beginPath();ctx.arc(x,H*.4,H*.2,0,7);ctx.fill()});
+      rrect(-L/2,-H/2,L,H*.85,H*.1);fs(last?"#e8403a":CAR_COLS[j%CAR_COLS.length],"#3a2c28",1.5*u);
+      rrect(-L/2-2*u,-H/2-3*u,L+4*u,5*u,2*u);fs("#3a2c28");
+      [-L*.36,L*.06].forEach(x=>{rrect(x,-H*.32,L*.3,H*.3,H*.05);fs("#cfeeff","#3a2c28",u)})})}
+  upright(S[0].x,S[0].y,cat.a,()=>{
+    for(let k=0;k<3;k++){const ph=(t*.0011+k/3)%1;ctx.globalAlpha=(1-ph)*.8;ctx.beginPath();ctx.arc(w*.7-ph*w*1.6,-w*1.2-ph*w*.9,w*.16+ph*w*.32,0,7);fs("#d6d6de");ctx.globalAlpha=1}
+    ctx.fillStyle="#222";[-w*.75,-w*.05,w*.55].forEach(x=>{ctx.beginPath();ctx.arc(x,w*.42,w*.26,0,7);ctx.fill();ctx.fillStyle="#e8403a";ctx.beginPath();ctx.arc(x,w*.42,w*.1,0,7);ctx.fill();ctx.fillStyle="#222"});
+    rrect(-w*1.15,-w*1.05,w*.8,w*1.4,w*.1);fs("#e8403a","#3a2c28",1.5*u);rrect(-w*1.0,-w*.88,w*.5,w*.42,w*.06);fs("#cfeeff","#3a2c28",u);
+    rrect(-w*1.25,-w*1.18,w*1.0,w*.18,w*.06);fs("#3a2c28");
+    rrect(-w*.4,-w*.55,w*1.6,w*.85,w*.4);fs("#2f8a4c","#1d5a30",1.5*u);
+    ctx.strokeStyle="#f2b632";ctx.lineWidth=2*u;ctx.beginPath();ctx.moveTo(w*.1,-w*.53);ctx.lineTo(w*.1,w*.28);ctx.moveTo(w*.6,-w*.53);ctx.lineTo(w*.6,w*.28);ctx.stroke();
+    rrect(w*.62,-w*1.05,w*.3,w*.55,w*.04);fs("#333","#111",u);rrect(w*.56,-w*1.12,w*.42,w*.14,w*.05);fs("#333");
+    eye(w*.32,-w*.18,w*.15,t);eye(w*.85,-w*.18,w*.15,t);
+    const ja=m*.7;if(m>.08){ctx.beginPath();ctx.moveTo(w*1.2,w*.05);ctx.lineTo(w*1.2,w*.5);ctx.lineTo(w*1.2+w*.5*Math.cos(ja),w*.05+w*.5*Math.sin(ja));ctx.closePath();fs("#7a1830")}
+    ctx.save();ctx.translate(w*1.2,w*.05);ctx.rotate(ja);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.45,w*.45);ctx.lineTo(0,w*.45);ctx.closePath();fs("#e8403a","#3a2c28",1.4*u);
+      ctx.strokeStyle="#3a2c28";ctx.lineWidth=u;ctx.beginPath();for(let k=1;k<4;k++){ctx.moveTo(0,w*.11*k);ctx.lineTo(w*.11*k,w*.11*k)}ctx.stroke();ctx.restore();
+    ctx.save();ctx.shadowColor="#fff3a0";ctx.shadowBlur=8*u;ctx.beginPath();ctx.arc(w*1.15,-w*.32,w*.13,0,7);fs("#fff7c2","#3a2c28",u);ctx.restore();
+  })}
+
+// HOT DOG: a sausage in a bun with a mustard squiggle and a face on the end
+function drawHotdogSkin(S,t){const w=bodyW()*SKW,u=w/22,m=cat.mouth;
+  tube(S,d=>sw(d)*1.3,"#a8682a",1.6*u,"#f0bd6e");
+  tube(S,d=>sw(d)*1.3,"#f0bd6e",0,null);
+  ctx.fillStyle="#e2a453";for(let i=S.length-1;i>=0;i-=2){ctx.beginPath();ctx.arc(S[i].x,S[i].y,sw(S[i].d)*.48,0,7);ctx.fill()}
+  tube(S,d=>sw(d)*.75,"#8a2e1c",1.4*u,"#cf5a3a");
+  ctx.strokeStyle="#ffd42a";ctx.lineWidth=3.2*u;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
+  for(let i=Math.round(w*1.2/4);i<S.length-4;i+=2){const p=S[i],a=dirAt(S,i),o=Math.sin(p.d/(w*.35))*sw(p.d)*.2;const x=p.x-Math.sin(a)*o,y=p.y+Math.cos(a)*o;i>Math.round(w*1.2/4)+1?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  upright(S[0].x,S[0].y,cat.a,()=>{
+    ctx.beginPath();ctx.ellipse(-w*.1,0,w*.75,w*.72,0,0,7);fs("#f0bd6e","#a8682a",1.6*u);
+    rrect(-w*.3,-w*.48,w*1.45,w*.96,w*.48);fs("#cf5a3a","#8a2e1c",1.6*u);
+    ctx.strokeStyle="#ffd42a";ctx.lineWidth=3.2*u;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-w*.3,-w*.05);ctx.quadraticCurveTo(-w*.1,-w*.35,w*.1,-w*.1);ctx.quadraticCurveTo(w*.25,w*.1,w*.4,-w*.3);ctx.stroke();
+    eye(w*.62,-w*.16,w*.15,t);eye(w*.92,-w*.12,w*.13,t);
+    if(m>.08){ctx.beginPath();ctx.ellipse(w*.86,w*.22,w*.14,w*.05+w*.13*m,0,0,7);fs("#5a1220");ctx.fillStyle="#ef8fa1";ctx.beginPath();ctx.ellipse(w*.86,w*.26+w*.06*m,w*.08,w*.04,0,0,7);ctx.fill()}
+    else{ctx.strokeStyle="#5a1220";ctx.lineWidth=1.6*u;ctx.beginPath();ctx.arc(w*.84,w*.1,w*.13,.3,Math.PI-.3);ctx.stroke()}
+  })}
+
+// the picker on the start screen: each button shows that snake wiggling
+const previews=SKINS.map((sk,i)=>{const b=document.createElement("button");b.type="button";b.className="skin";b.setAttribute("aria-label",sk.name+" snake");
+  const c=document.createElement("canvas"),l=document.createElement("span");l.textContent=sk.name;b.append(c,l);
+  b.addEventListener("click",()=>{skinI=i;try{localStorage.setItem("catattack-skin",sk.id)}catch(e){}markSkin();audio();boing()});
+  document.getElementById("skins").append(b);return c});
+function markSkin(){document.querySelectorAll(".skin").forEach((b,i)=>{b.classList.toggle("on",i===skinI);b.setAttribute("aria-pressed",i===skinI?"true":"false")})}
+markSkin();
+function drawPreviews(t){const keep={trail:cat.trail,len:cat.len,x:cat.x,y:cat.y,a:cat.a,face:cat.face,k:cat.k,mouth:cat.mouth,chompT:cat.chompT,walk:cat.walk},keepSkin=skinI,main=ctx;
+  try{previews.forEach((c,i)=>{const cw=c.clientWidth,ch=c.clientHeight;if(!cw)return;const d=Math.min(2,window.devicePixelRatio||1);
+      if(c.width!==Math.round(cw*d)||c.height!==Math.round(ch*d)){c.width=Math.round(cw*d);c.height=Math.round(ch*d)}
+      ctx=c.getContext("2d");const zoom=SKINS[i].draw?260:380,sc=cw/zoom,vh=ch/sc;ctx.setTransform(d*sc,0,0,d*sc,0,0);ctx.clearRect(0,0,zoom,vh);
+      skinI=i;const ph=t*.004+i*1.3,amp=14;cat.x=SKINS[i].draw?205:310;cat.y=vh/2+(SKINS[i].draw?6:2);cat.face=1;cat.k=1;cat.walk=t*.009;cat.chompT=0;cat.len=SKINS[i].draw?190:230;
+      cat.mouth=Math.pow(Math.max(0,Math.sin(t*.0018+i*1.7)),3);cat.trail=[];
+      for(let j=0;j<140;j++)cat.trail.push({x:cat.x-j*3,y:cat.y+(Math.sin(ph-j*.05)-Math.sin(ph))*amp});
+      cat.a=Math.atan2(cat.trail[0].y-cat.trail[3].y,cat.trail[0].x-cat.trail[3].x);
+      drawCat(t)})}
+  finally{ctx=main;Object.assign(cat,keep);skinI=keepSkin}}
 
 function drawStick(x,y,li,t){const sw=Math.sin(cat.walk+li*2.2)*.16,bob=Math.cos(cat.walk+li*2.2)*BW*.12;
   ctx.save();ctx.translate(x,y+bob);ctx.rotate(sw);
@@ -725,6 +888,8 @@ function paddle(x,y,pw,ph,dir){ctx.save();ctx.translate(x,y);ctx.scale(1,dir);
 // John 2026-11-09 bug: when GiGantic, a dragon touching your neck/body got eaten. The bite now uses
 // the face you actually see: the head is drawn ahead of the body point, so measure from the drawn face.
 function catBite(){const k=cat.k,mega=giantness()>=.5,s=BW/40*1.05*(1+(k-1)*(mega?.85:1.1));
+  // the picked snakes (not Cat Attack) have their head out in front, in the way they are going
+  if(SKINS[skinI].draw){const f=bodyW()/BW;return{x:cat.x+Math.cos(cat.a)*40*f,y:cat.y+Math.sin(cat.a)*40*f,r:(mega?40:44)*s}}
   const fx=mega?-15:-40,fy=mega?5:15,r=mega?38:40;
   return{x:cat.x+(-cat.face*s)*(fx-30),y:cat.y+s*fy,r:r*s}}
 function drawHead(x,y,t){
@@ -837,6 +1002,7 @@ document.getElementById("playBtn").addEventListener("click",()=>newGame());
 document.getElementById("againBtn").addEventListener("click",()=>newGame());
 // Kit 2026-11-12: "a button that when you loos you restart the levle". When you lose, try the same boss again.
 document.getElementById("retryBtn").addEventListener("click",()=>newGame(checkpoint));
+document.getElementById("pickBtn").addEventListener("click",()=>{document.getElementById("end").hidden=true;document.getElementById("start").hidden=false;document.getElementById("start").scrollTop=0});
 
 // ---------- update ----------
 let sinceGlow=0,eatenSinceGlow=0;
@@ -898,7 +1064,8 @@ function frame(t){
   drawBossPointer();
 }
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(running&&!document.hidden)update(dt,t);frame(t);requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(running&&!document.hidden)update(dt,t);frame(t);if(!startEl.hidden)drawPreviews(t);requestAnimationFrame(loop)}
+const startEl=document.getElementById("start");
 fillBoard();requestAnimationFrame(loop);
 })();
 </script>

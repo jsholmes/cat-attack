@@ -12,7 +12,7 @@ All the games here are plain static HTML/JS with no framework and no npm. GitHub
 
 | Game | Live link | Source |
 |---|---|---|
-| Cat Attack (snake-style: eat, grow, beat 15 dragon bosses) | https://jsholmes.github.io/cat-attack/ | `index.html` (one self-contained file, v17) |
+| Cat Attack (snake-style: eat, grow, beat 15 dragon bosses) | https://jsholmes.github.io/cat-attack/ | `index.html` (one self-contained file, v18) |
 | Big Chomp (3D dinosaur survival, multiplayer) | https://jsholmes.github.io/cat-attack/dinos/ | `dinos/src/*.js` built into `dinos/index.html` |
 | Dino Attack 2D (old 2D Big Chomp, v6, kept as a fallback) | https://jsholmes.github.io/cat-attack/dinos-2d/ | `dinos-2d/index.html` |
 | Games hub (Kit's and Addie's games on one page) | https://jsholmes.github.io/games/ | separate repo `jsholmes/games` (`index.html` + `img/`, add a game = one line in the `GAMES` list) |
