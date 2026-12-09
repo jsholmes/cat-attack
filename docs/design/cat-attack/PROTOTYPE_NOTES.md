@@ -1,6 +1,11 @@
 # Cat Attack (Phase 2 prototype)
 
-**Current: v17** (`cat_attack_v17.html`, 2026-11-12). Kit: "mace their be more big gies" (read as: more big snakes) and "make the bord bigger". It's v16 plus:
+**Current: v18** (2026-12-09). Kit: "make a thing where you can choose your snake. Like a dragon snake. Or a shoe snake. Or a limousine snake." It's v17 plus:
+- **Pick your snake** on the start screen (each button shows its snake wiggling): Cat Attack (Kit's original), dragon, shoe, limo, train and hot dog. The choice is saved in localStorage `catattack-skin`. The game-over screen has a "pick a snake" button that goes back to the picker.
+- The looks only change the drawing; size, speed and the rules are the same. The new snakes are drawn 1.5x as wide as the tube so they're easy to see, and their bite is just in front of the head, in the way they're going.
+- **Guesses for Kit to approve:** the dragon (green, orange back spikes, flapping wings, horns, puff of fire when it chomps); the shoe snake (a row of colourful sneakers tied by a shoelace, with a big red talking sneaker for a head); the limo (black, blue windows, wheels, red taillights, headlight eyes, a spinning star on the hood); train and hot dog are extras Kit didn't ask for.
+
+**v17** (`cat_attack_v17.html`, 2026-11-12). Kit: "mace their be more big gies" (read as: more big snakes) and "make the bord bigger". It's v16 plus:
 - **Big snakes:** 5 big non-boss snakes roam the board. Each has its size in a bubble over its head, like the numbers at the top: **green** = you're a bit bigger, so you can eat it (+5 points, and you grow a quarter of its size); **red** = it's a bit bigger and can eat you; **grey** = same size, you just slide along it. A red one that you can see will chase you for a few seconds ("uh oh!", angry eyebrows, open mouth), then gives up and rests. If it bites you, you lose ("a big snake got you!"), and "restart level" works as before. Big snakes eat eggs and small snakes and grow; a boss can eat a big snake that's smaller than it. About half start smaller than you and half bigger.
 - **Bigger board:** 3600×2400 (was 2400×1600), with 60 eggs/little dragons and 12 small snakes so it isn't empty.
 - End screen tally adds "big snakes (5 each)". Pictures: `comparisons/v17_big_snakes.png`, `comparisons/v17_play.png`.
