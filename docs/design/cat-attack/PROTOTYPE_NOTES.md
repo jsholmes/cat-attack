@@ -1,6 +1,8 @@
 # Cat Attack (Phase 2 prototype)
 
-**Current: v18** (2026-12-09). Kit: "make a thing where you can choose your snake. Like a dragon snake. Or a shoe snake. Or a limousine snake." It's v17 plus:
+**Current: v19** (2026-12-11). Kit: "to go to the main screen". A 🏠 button in the top bar (next to sound) stops the game and shows the start screen, where you can pick a snake and press Play. **Guess for Kit:** "main screen" means Cat Attack's start screen, not the games hub page; no "are you sure?".
+
+**v18** (2026-12-09). Kit: "make a thing where you can choose your snake. Like a dragon snake. Or a shoe snake. Or a limousine snake." It's v17 plus:
 - **Pick your snake** on the start screen (each button shows its snake wiggling): Cat Attack (Kit's original), dragon, shoe, limo, train and hot dog. The choice is saved in localStorage `catattack-skin`. The game-over screen has a "pick a snake" button that goes back to the picker.
 - The looks only change the drawing; size, speed and the rules are the same. The new snakes are drawn 1.5x as wide as the tube so they're easy to see, and their bite is just in front of the head, in the way they're going.
 - **Guesses for Kit to approve:** the dragon (green, orange back spikes, flapping wings, horns, puff of fire when it chomps); the shoe snake (a row of colourful sneakers tied by a shoelace, with a big red talking sneaker for a head); the limo (black, blue windows, wheels, red taillights, headlight eyes, a spinning star on the hood); train and hot dog are extras Kit didn't ask for.

@@ -79,6 +79,7 @@ body{font-family:var(--display);touch-action:none;user-select:none;-webkit-user-
   <div class="sizes" aria-live="polite"><span class="sz me">you <b id="szMe">21</b></span><span class="sz dr">dragon <b id="szDragon">–</b></span></div>
   <div class="count" aria-live="polite"><svg viewBox="0 0 26 30" aria-hidden="true"><ellipse cx="13" cy="16" rx="10" ry="13" fill="#f6c3cc" stroke="#e2506b" stroke-width="2.5"/><path d="M8 12 L13 22 L18 12" fill="none" stroke="#cf2645" stroke-width="2"/></svg><span id="score">0</span></div>
   <button class="btn" id="mute" aria-label="Sound on or off">🔊</button>
+  <button class="btn" id="home" aria-label="Main screen">🏠</button>
 </div>
 <div class="overlay" id="start">
   <h1>dragon killers</h1>
@@ -86,7 +87,7 @@ body{font-family:var(--display);touch-action:none;user-select:none;-webkit-user-
   <div class="skins" id="skins"></div>
   <button class="play" id="playBtn">Play ▶</button>
   <p>Steer Cat Attack around the board. Eat the little dragons and snake eggs to get bigger. Watch out for the dragon snake! It keeps growing. If it gets a bit bigger than you, it can eat you, and the game is over! If you're a bit bigger, eat it! If you're the same size, nobody can eat. Every dragon you crunch brings a new, harder dragon with its own trick, and a new level. The glowing egg makes you GiGantic. Eat 2 small snakes and you get faster! Big snakes roam the board too: eat the ones with green numbers, run from the red ones!</p>
-  <p class="small">Drag your finger (or mouse) to steer. Arrow keys work too.<br>Crunch all 15 dragon bosses to win. Test version 18 · invented by Kit</p>
+  <p class="small">Drag your finger (or mouse) to steer. Arrow keys work too.<br>Crunch all 15 dragon bosses to win. Test version 19 · invented by Kit</p>
 </div>
 <div class="overlay" id="end" hidden>
   <h1 id="endTitle">you won (Rrunch!</h1>
@@ -998,6 +999,9 @@ cv.addEventListener("contextmenu",e=>e.preventDefault());
 addEventListener("keydown",e=>{const k=(e.key||"").toLowerCase();if(k.startsWith("arrow")||(k.length===1&&"wasd".includes(k))){keys[k]=true;e.preventDefault();audio()}});
 addEventListener("keyup",e=>{keys[(e.key||"").toLowerCase()]=false});
 document.getElementById("mute").addEventListener("click",e=>{muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊"});
+// Kit 2026-12-11: a button "to go to the main screen". Stops the game and shows the start screen (pick your snake, Play).
+document.getElementById("home").addEventListener("click",()=>{gameId++;running=false;down=false;target=null;fingers.clear();keys={};
+  document.getElementById("end").hidden=true;const st=document.getElementById("start");st.hidden=false;st.scrollTop=0});
 document.getElementById("playBtn").addEventListener("click",()=>newGame());
 document.getElementById("againBtn").addEventListener("click",()=>newGame());
 // Kit 2026-11-12: "a button that when you loos you restart the levle". When you lose, try the same boss again.
